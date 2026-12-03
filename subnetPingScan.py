@@ -61,7 +61,7 @@ def validate_nmap():
 def validate_network():
 
     try:
-        urllib.request.urlopen("https://google.com, timeout=2")
+        urllib.request.urlopen("https://google.com", timeout=2)
     except (urllib.error.URLError, TimeoutError):
         print("Cannot establish network connection")
         sys.exit(1)
