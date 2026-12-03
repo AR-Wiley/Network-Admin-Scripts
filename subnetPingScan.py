@@ -1,4 +1,9 @@
 import os
+import sys
+import shutil
+import subprocess
+import urllib.request
+import urllib.error
 
 subnet = "192.168.1.0"
 submask = "24"
