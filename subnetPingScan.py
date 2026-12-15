@@ -2,84 +2,93 @@ import os
 import sys
 import shutil
 import subprocess
+from pathlib import Path
+import nmap
 import urllib.request
 import urllib.error
 
-subnet = "192.168.1.0"
-submask = "24"
+target = "192.168.1.0/24"
 
-log_dir = "$env:USERPROFILE\Documents\TargetLogs"
+home_dir = Path.home()
+scan_folder = home_dir / "Scan_Results"
 timestamp = datetime.now().strftime("%Y-%m-%d")
 
-
-def check_root():
-        
+def check_root():        
     if os.getuid() != 0:
         print("This sript must be run as root", file=sys.stderr)
         sys.exit(1)
 
-
 def validate_path(path):
-        
-    if not os.path.exists(path):
-        print("Path does not exist..")
-        print("Creating path..")
-        try:
-            os.makedir(path)
-            print("Path has been created")
-            print(path)
-        except Exception as e:
-            print(f"An error has occured: {e}")
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        print(f"An error has occured: {e}")
+        sys.exit(1)
 
-
-def validate file(file):
-        
-    if not os.path.isfile(file):
-        print("Log file does not exist..")
-        print("Creating file..")
-        try:
-            with open("scan.xml", "x") as f:
-                f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
-                f.write("<root></root>\n")
-
+def validate_scan_folder(path):
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        print(f"An error has occured in creating {path}: {e}")
+        sys.exit(1)
 
 def validate_winget():
-        
     if not shutil.which("winget.exe"):
         print("Winget cannot be found..")
+        sys.exit(1)
 
-
-def validate_nmap():
-        
+def validate_nmap_installed():       
     if not shutil.which("nmap.exe"):
-        print("Nmap cannot be found..")
-        print("Installing nmap..")
         try:
             subprocess.run(
                 ['winget', 'install', 'Insecure.Nmap'],
                 check = True
             )
-        except subprocess.CalledProcessError:
-            print("Failed to install Nmap..")
-
+        except subprocess.CalledProcessError as e:
+            print(f"An error has occured in installing nmap: {e}")
+            sys.exit(1)
 
 def validate_network():
-
     try:
-        urllib.request.urlopen("https://google.com", timeout=2)
+        urllib.request.urlopen("https://google.com, timeout=2")
     except (urllib.error.URLError, TimeoutError):
         print("Cannot establish network connection")
         sys.exit(1)
-
-
-def target_list(subnet, submask, dir, timestamp):
-
-    target = f"{subnet}/{mask}"
-    output_file = f"{dir}/{timestamp}_scan.xml"
-
-    command = ["nmap", -"-sP", target, "-oX", output_file]
-
+        
+def validate_nmap(nm):
     try:
-        subprocess.run(command, check=True)
-    except subprocess.CalledProcessError as e:
-        print(f"Error: namp scan failed with exit code {e.returncode}")
+        nm.scan('127.0.0.1', '80')
+        if '127.0.0.1' not in nm.all_hosts():
+            print("Nmap is not detected by localhost")
+            sys.exit(1)
+    except nmap.PortScannerError as e:
+        print(f"Nmap error: {e}")
+        sys.exit(1)
+        
+def scan_target(nm, target, output_dir):
+    try:
+        nm.scan(hosts=target, arguments='-sL')
+        scan_output = nm.xml()
+        scan_file = output_dir / f"scan_results_{timestamp()}"
+        with open(scan_file, 'w', newline='', encoding='utf-8') as f:
+            f.write(scan_output)
+    except nmap.PortScannerError as e:
+        print(f"Nmap error: {e}")
+        sys.exit(1)
+
+def main():
+    check_root()
+    validate_path(home_dir)
+    validate_scan_folder(scan_folder)
+    validate_winget()
+    validate_nmap_installed()
+    validate_network()
+    
+    nm = nmap.PortScanner()
+
+    validate_nmap(nm)
+    scan_target(nm, target, scan_folder)
+        
+        
+if __name__ == "__main__":
+    main()
