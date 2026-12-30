@@ -6,7 +6,6 @@ $packages = @("plink", "pscp", "psftp", "puttygen", "pageant")
 
 
 function Validate_Admin {
-
 	if (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
 		Write-Host "Please run this script as Administrator."
 		return 
@@ -20,7 +19,7 @@ function Validate_Admin {
 function Verify_Winget {
 
     param (
-        [string[]]$path
+        [string]$path
     )
     
     if (-not(Test-Path -Path $path)) {
@@ -46,7 +45,7 @@ function Verify_Winget {
 function Install_Putty {
 
     param (
-        [string[]]$path
+        [string]$path
     )
   
     if(-not(Test-Path -Path $puttyPath)){
