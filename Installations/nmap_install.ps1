@@ -2,7 +2,6 @@ $wingetPath = (Get-Command winget).path
 $nmapPath = (Get-Command nmap).path
 
 function Validate_Admin {
-
     if (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         Write-Host "Please run this script as Administrator."
         return 
@@ -15,7 +14,7 @@ function Validate_Admin {
 function Verify_Winget {
 
     param (
-        [string[]]$path
+        [string]$path
     )
  
     if (-not(Test-Path -Path $path)) {
@@ -38,7 +37,7 @@ function Verify_Winget {
 function Install_Nmap {
 
     param (
-        [string[]]$path
+        [string]$path
     )
   
     if (-not(Test-Path -Path $nmapPath)) {
