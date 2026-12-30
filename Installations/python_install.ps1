@@ -4,7 +4,6 @@ $pipPath = (Get-Command pip).path
 $packages = @("netmiko", "paramiko", "python-nmap", "pysnmp", "requests", "openpyxl", "ntc_templates")
 
 function Validate_Admin {
-
     if (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         Write-Host "Please run this script as Administrator."
         exit 1 
@@ -14,7 +13,7 @@ function Validate_Admin {
 function Verify_Winget {
 
     param (
-        [string[]]$path
+        [string]$path
     )
     
     if (-not(Test-Path -Path $path)) {
@@ -39,7 +38,7 @@ function Verify_Winget {
 function Verify_Python {
 
     param (
-        [string[]]$path
+        [string]$path
     )
     
     if (-not(Test-Path -Path $path)) {
@@ -63,7 +62,7 @@ function Verify_Python {
 function Verify_Pip {
 
     param (
-        [string[]]$path 
+        [string]$path 
     )
 
     if (-not(Test-Path -Path $path)) {
@@ -85,7 +84,6 @@ function Verify_Pip {
         pip --version 
     } 
 }
-
 
 function Install_Packages {
 
