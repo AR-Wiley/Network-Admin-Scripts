@@ -1,55 +1,64 @@
-if (-Not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    Write-Host "Please run this script as Administrator."
-    return 
-} else {
-    Write-Host "Running as Administrator."
-}
- 
-$logDir = "$env:USERPROFILE\Desktop\Logs"
-$logPath = Join-Path $logDir "pinginfo.csv"
+$logDir = "$env:USERPROFILE\Desktop\PingScan"
+$logFile = Join-Path $logDir "pinginfo.csv"
+$machineFile = "$env:USERPROFILE\Desktop\machines.txt"
+$files = @($logFile, $machineFile)
 
-$listPath = "$env:USERPROFILE\Desktop\list.txt"
+function Validate_LogFolder {
 
-$machines = @()
+    param (
+        [string]$path
+    )
 
-function Validate_Paths {
-
-    if (-not(Test-Path $logDir)) {
-        New-Item -ItemType Directory -Path $logDir 
+    if (-not(Test-Path $path)) {
+        try{
+            New-Item -ItemType Directory -Path $path 
+        } catch {
+            Write-Host "Failed to create $path : $_"
+        }
     }
-
-    if (-not(Test-Path $logPath)) {
-        New-Item -ItemType File -Path $logPath 
-    }
-
 }
 
-function Validate_List {
-
-    if (-not(Test-Path $listPath)) {
-        write-Host "List of IP Addresses does not exist!" -ForegroundColor Red 
-    }
+function Validate_Files {
     
+    param (
+        [string[]]$files
+    )
+
+    forEach($file in $files){
+        if (-not(Test-Path $file)) {
+            try{
+                New-Item -ItemType File -Path $file 
+            } catch {
+                Write-Host "Failed to create $file : $_"
+            }           
+        }     
+    }      
 }
 
 function Ping_Test {
 
     param(
-        [Parameter(Mandatory = $true)]
-        [string]$list = $listPath
+        [string]$list
     )
 
-    forEach($i in (Get-Content $list)) {
-        
+    $machines = @()
+
+    forEach($i in (Get-Content $list)) {    
         if(Test-Connection -ComputerName $i -Count 1 -Quiet -ErrorAction SilentlyContinue) {
             $machines += $i
         }
     }
-
+    
     $machines |  Export-Csv -Path $logPath -NoTypeInformation -Append
+}
+
+
+function Main {
+    
+    Validate_LogFolder $logDir
+    Validate_Files $files
+    Ping_Test $machineFile
 
 }
 
-Validate_Paths
-Validate_List
-Ping_Test
+Main
